@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mario-Style Adventure</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="game-wrap">
+    <h1>Mario-Style Adventure</h1>
+    <div id="hud">
+      <span id="score">SCORE: 0</span>
+      <span id="coins">COIN: 0</span>
+      <span id="lives">LIVES: 3</span>
+      <span id="time">TIME: 300</span>
+    </div>
+    <div id="canvas-wrap">
+      <canvas id="game" width="960" height="540"></canvas>
+      <div id="overlay" class="hidden">
+        <div id="overlay-title"></div>
+        <div id="overlay-sub"></div>
+        <button id="restart-btn">もう一度あそぶ</button>
+      </div>
+    </div>
+    <div id="instructions">
+      <p>← → または A / D : 移動　　↑ / W / Space : ジャンプ（ジャンプ中に敵を踏むと倒せる）</p>
+      <p>コインを集めてゴールの旗を目指そう！穴に落ちたり敵に触れるとミス。</p>
+    </div>
+    <div id="touch-controls">
+      <button id="btn-left" class="touch-btn">◀</button>
+      <button id="btn-jump" class="touch-btn">⤒</button>
+      <button id="btn-right" class="touch-btn">▶</button>
+    </div>
+  </div>
+  <script src="game.js"></script>
+</body>
+</html>
