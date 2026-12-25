@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- 外部への通信をブラウザ側でも禁止する -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; form-action 'none'">
+<title>個別の指導計画 作成支援（試作）</title>
+<style>
+:root{--ink:#1d2b2a;--sub:#566664;--line:#cbd5d2;--bg:#f3f6f5;--main:#0b6158;--soft:#e2efec;--warn:#8a4300;--warnbg:#fff3e3}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif}
+header{background:#fff;border-bottom:1px solid var(--line);padding:12px 20px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+h1{font-size:18px;margin:0;margin-right:auto}h2{font-size:22px;margin:0 0 6px}h3{font-size:17px;margin:0 0 8px}
+nav{display:flex;overflow-x:auto;background:#fff;border-bottom:1px solid var(--line);padding:0 12px}
+nav button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;padding:12px 14px;white-space:nowrap}
+nav button[aria-current=step]{border-color:var(--main);color:var(--main);font-weight:700}
+main{max-width:920px;margin:0 auto;padding:24px 16px 60px}
+.lead{color:var(--sub);margin:0 0 18px}
+.card{background:#fff;border:1px solid var(--line);border-radius:8px;padding:16px;margin:0 0 14px}
+button{font:inherit;min-height:44px;padding:8px 16px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink);cursor:pointer}
+button.pri{background:var(--main);border-color:var(--main);color:#fff}
+:focus-visible{outline:3px solid #e08a00;outline-offset:2px}
+input[type=text],input[type=number],input[type=date],select,textarea{font:inherit;width:100%;padding:8px 10px;border:1px solid #8b9a97;border-radius:6px;background:#fff;color:inherit}
+textarea{min-height:90px;resize:vertical}
+label.f{display:block;margin:0 0 12px}label.f>span{display:block;font-weight:700;font-size:15px}
+fieldset{border:0;padding:0;margin:0 0 12px}legend{font-weight:700;padding:0;margin-bottom:6px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts label{display:flex;align-items:center;gap:6px;min-height:44px;padding:6px 12px;border:1px solid var(--line);border-radius:6px;cursor:pointer;font-size:15px}
+.opts label:has(:checked){background:var(--soft);border-color:var(--main)}
+.ex,.why{color:var(--sub);font-size:14px;margin:0 0 10px}
+.note{background:var(--warnbg);color:var(--warn);border-radius:6px;padding:10px 14px;margin:0 0 14px;font-size:15px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.tag{display:inline-block;background:var(--soft);color:var(--main);border-radius:4px;padding:0 8px;font-size:13px;font-weight:700;margin-left:6px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0 16px}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+.scroll{overflow-x:auto}
+.mat{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:10px 0}
+.mat textarea{min-height:100px;font-size:18px;text-align:center}
+#paper{display:none}
+@media print{
+ body{background:#fff}header,nav,main{display:none}#paper{display:block}
+ #paper h1{font-size:16pt;text-align:center}#paper table{font-size:10.5pt}#paper th{width:24%}#paper th,#paper td{border:1px solid #000;white-space:pre-wrap}
+ #paper .pc{display:grid;grid-template-columns:1fr 1fr;gap:6mm}
+ #paper .pc div{border:1.5pt solid #000;border-radius:4mm;min-height:62mm;padding:5mm;font-size:20pt;display:flex;align-items:center;justify-content:center;text-align:center;white-space:pre-wrap;break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<header><h1>個別の指導計画 作成支援（試作・コミュニケーション）</h1>
+<button id="bSample">架空の例を入れる</button><button id="bLoad">開く</button><button id="bSave" class="pri">ファイルに保存</button>
+<input type="file" id="file" accept=".json" hidden></header>
+<nav id="nav" aria-label="作成の手順"></nav>
+<main id="main"></main>
+<div id="paper"></div>
+<script>
+"use strict";
+/* ===== ここから内容データ（監修者と相談して直す部分） =====
+ pre: その力の土台になる項目。関連の仮説であり、監修で確認が必要。
+ lo/hi: 小学校低〜中学年 / 小学校高学年〜中学生 向けの教材カード。{i} は本人の好きなもの。 */
+const ITEMS=[
+{id:"R1",g:"聞く・理解する",q:"名前を呼ばれたとき、話し手に注意を向ける",ex:"手を止める、顔や体を向ける、返事をするなど。視線が合うことは条件にしません。",pre:[],ch:"話し手に注意を向けること",act:"名前を呼ばれて話し手に注意を向ける",
+ lo:["よばれたら ゲーム",["① てを とめる","② からだを むける","③ 「はい」か てを あげる","できたら {i}の シール"]],hi:["話を聞く準備カード",["① 作業を止める","② 話す人の方を向く","③ 合図を返す","④ 終わったら作業に戻る"]]},
+{id:"R2",g:"聞く・理解する",q:"1つの口頭の指示を聞いて行動する",ex:"「ノートを出してください」と個別に言われたとき。",pre:["R1"],ch:"1つの口頭の指示を理解して行動に移すこと",act:"1つの指示を聞いて行動する",
+ lo:["きいて うごこう カード",["ふでばこを だす","ほんを とじる","いすに すわる","{i}の えを ゆびさす"]],hi:["1つの指示カード",["教科書を机に出す","プリントに名前を書く","黒板の日付を写す","プリントを提出する"]]},
+{id:"R3",g:"聞く・理解する",q:"2〜3つ続いた口頭の指示を覚えて行動する",ex:"「教科書をしまって、プリントを出して、名前を書きます」と言われたとき。",pre:["R2"],ch:"複数の指示を覚え、順番に行動に移すこと",act:"3つの手順の活動を順番に終える",
+ lo:["てじゅん カード",["① きょうかしょを しまう","② プリントを だす","③ なまえを かく","④ おわったら {i}の シール"]],hi:["手順チェック表",["① 道具をそろえる □","② 課題に取り組む □","③ 見直す □","④ 提出する □"]]},
+{id:"R4",g:"聞く・理解する",q:"学級全体への指示を、自分への指示として受け止めて行動する",ex:"「みなさん、廊下に並びましょう」と言われたとき。",pre:["R1","R2"],ch:"全体への指示を自分のこととして受け止めること",act:"全体への指示を聞いて行動を始める",
+ lo:["「みなさん」は わたしも カード",["「みなさん」= わたしも","せんせいを みる","ともだちを みて たしかめる","わからない ときは きく"]],hi:["全体指示の確認カード",["全体への話に自分も含まれる","黒板で確認する","周りの動きで確認する","分からなければ質問する"]]},
+{id:"R5",g:"聞く・理解する",q:"「いつ・どこで・だれが・なにを」の質問に合った答えを返す",ex:"「どこで遊んだの？」に場所を答えるなど。",pre:["R2"],ch:"質問の意図に合わせて答えること",act:"「いつ・どこで・だれが・なにを」の質問に合った答えを返す",
+ lo:["しつもん カード",["だれが？\n（ひと）","どこで？\n（ばしょ）","いつ？\n（じかん）","なにを？\n（もの・こと）"]],hi:["質問の種類カード",["「いつ」→ 日にち・時刻","「どこ」→ 場所","「だれ」→ 人","「なぜ」→ 理由（〜だから）"]]},
+{id:"E1",g:"伝える",q:"してほしいことや欲しい物を、相手に伝わる方法で伝える",ex:"言葉、カード、身ぶり、タブレットなど方法は問いません。",pre:[],ch:"要求を相手に伝わる方法で表すこと",act:"してほしいことを自分に合った方法で伝える",
+ lo:["おねがい カード",["ください","てつだって","{i}が したい","もういちど"]],hi:["依頼カード",["〜を貸してください","もう一度言ってください","手伝ってください","〜してもいいですか"]]},
+{id:"E2",g:"伝える",q:"困ったとき、自分から助けを求める",ex:"分からない、物が見つからない、道具が使えないとき。",pre:["E1"],ch:"困ったときに自分から助けを求めること",act:"困ったときに助けを求める",
+ lo:["こまった ときの カード",["わかりません","てつだって ください","ものが ありません","いっしょに さがして"]],hi:["困ったときの伝え方",["ここまでは分かりました","ここが分かりません","少し時間をください","あとで相談したいです"]]},
+{id:"E3",g:"伝える",q:"「いや」「やめて」「休みたい」を、相手や自分を傷つけない方法で伝える",ex:"黙って我慢し続ける、その場を離れる、手が出るなどの場合は「難しい」側を選びます。",pre:["E1"],ch:"拒否や休憩の希望を適切な方法で伝えること",act:"「いや」「やめて」「休みたい」を適切な方法で伝える",
+ lo:["いやな ときの カード",["やめて","いやです","やすみたいです","しずかな ところに いきたい"]],hi:["断る・休むカード",["今はやめておきます","それはいやです","5分休みます","静かな場所に行きます"]]},
+{id:"E4",g:"伝える",q:"経験した出来事を、順序立てて伝える",ex:"休日の出来事やトラブルの経過を話すなど。",pre:["R5"],ch:"出来事を整理し、順序立てて伝えること",act:"出来事を「はじめ・つぎ・おわり」の順に伝える",
+ lo:["おはなし ならべ",["はじめに\n＿＿＿＿","つぎに\n＿＿＿＿","おわりに\n＿＿＿＿","きもち\n＿＿＿＿"]],hi:["出来事整理シート",["いつ・どこで\n＿＿＿＿","何があった\n＿＿＿＿","そのあと\n＿＿＿＿","思ったこと\n＿＿＿＿"]]},
+{id:"E5",g:"伝える",q:"自分の気持ちや体調を伝える",ex:"疲れた、頭が痛い、うるさくてつらい、不安だなど。",pre:["E1"],ch:"気持ちや体調に気付き、伝えること",act:"気持ちや体調を選んで伝える",
+ lo:["きもち・からだ カード",["げんき","つかれた","いたい\n（どこ？）","どきどき\nしんぱい"]],hi:["体調・気持ちメーター",["0　落ち着いている","1　少し疲れた・不安","2　かなりつらい","3　今すぐ休みたい"]]},
+{id:"I1",g:"やりとりする",q:"相手の話を最後まで聞き、交代しながら話す",ex:"話し合い、休み時間の会話など。",pre:["R1"],ch:"話す・聞くを交代しながら会話すること",act:"相手の話が終わってから交代して話す",
+ lo:["おはなし じゅんばん カード",["はなす ばん","きく ばん","「どうぞ」","「{i}は すき？」"]],hi:["会話の進め方カード",["話す番","聞く番","質問を1つする","感想を1つ伝える"]]},
+{id:"I2",g:"やりとりする",q:"相手と意見が違ったとき、話して折り合いをつける",ex:"遊びの内容や係の分担が合わなかったとき。",pre:["E3","I1"],ch:"意見の違いを調整すること",act:"意見が違ったときに、選択肢から解決方法を選んで伝える",
+ lo:["どうする？ カード",["じゅんばんに する","じゃんけんを する","べつの ことを する","せんせいに きく"]],hi:["折り合いカード",["自分の考えを言う","相手の考えを聞く","案を2つ出す","決まらなければ相談する"]]}
+];
+const LEVELS=["一人でできる","声かけがあればできる","絵・見本・手助けがあればできる","手助けがあっても難しい"];
+const SCENES=["一対一","少人数","学級全体","休み時間など自由な場面","家庭"];
+const SUPS=[
+["絵・写真カード","絵・写真カードを手がかりに","絵・写真カードを見える位置に置き、言葉と一緒に示す"],
+["文字の手順表","文字の手順表を手がかりに","手順表を手元に置き、終わった手順に印を付ける"],
+["見本を見せる","見本を手がかりに","始める前に、教師や友達が実際にやって見せる"],
+["選択肢を示す","選択肢を手がかりに","2〜4つの選択肢を示し、本人が選べるようにする"],
+["予告・見通し","予定の予告を受けて","始まりと終わり、変更を前もって知らせる"],
+["静かな場所・刺激を減らす","刺激を減らした場所で","音、光、人の動きを減らした場所や座席を用意する"],
+["待つ時間をとる","考える時間を十分に取り","声をかけた後は待ち、続けて指示を重ねない"],
+["すぐに具体的にほめる","","できた直後に、何が良かったかを短く伝える"]];
+const CARE=["音・光・においなどの刺激に敏感","疲れやすい・刺激の後に休憩が必要","読むことに時間がかかる","書くことに時間がかかる","体を動かすと集中しやすい","急な変更が苦手"];
+const CARE_T=["刺激の量を本人と確認し、離れる・減らす方法を決めておく","休憩の時間と場所をあらかじめ決めておく","文章を短くし、読み上げやふりがなを使う","書く量を減らし、選択や口頭、入力でも答えられるようにする","活動の間に体を動かす役割を入れる","変更は早めに、目に見える形で知らせる"];
+const GRADES=["小1","小2","小3","小4","小5","小6","中1","中2","中3"];
+/* ===== 内容データここまで ===== */
+
+const byId=Object.fromEntries(ITEMS.map(i=>[i.id,i]));
+const blank=()=>({v:1,code:"",grade:"",place:"",interest:"",strength:"",sup:[],care:[],ans:{},sel:[],summary:"",sumBasis:"",plan:{},logs:[]});
+let S=blank(),step=0,dirty=false;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const lv=id=>S.ans[id]?.level??null;
+
+/* その項目を土台にしている項目（間接も含む） */
+function dependents(id){const out=new Set();const go=x=>ITEMS.forEach(i=>{if(i.pre.includes(x)&&!out.has(i.id)){out.add(i.id);go(i.id)}});go(id);return [...out]}
+function candidates(){
+ return ITEMS.filter(i=>lv(i.id)>=1).map(i=>{
+  const dep=dependents(i.id).filter(d=>lv(d)>=1);
+  return {i,dep,score:lv(i.id)+(lv(i.id)>=2?2:.5)*dep.length,unk:i.pre.filter(p=>lv(p)===null),low:i.pre.filter(p=>lv(p)>=2)};
+ }).sort((a,b)=>b.score-a.score||lv(b.i.id)-lv(a.i.id));
+}
+function basis(){return JSON.stringify([ITEMS.map(i=>{const a=S.ans[i.id]||{};return [a.level??null,a.sc||[],a.memo||""]}),S.sup,S.care,S.strength,S.interest])}
+function makeSummary(){
+ const L=[],pick=n=>ITEMS.filter(i=>lv(i.id)===n).map(i=>"・"+i.q);
+ if(S.strength)L.push("【得意なこと】\n"+S.strength);
+ if(S.interest)L.push("【好きなこと・興味】\n"+S.interest);
+ ["【一人でできること】","【声かけがあればできること】","【絵・見本・手助けがあればできること】","【手助けがあっても難しいこと】"].forEach((t,n)=>{const p=pick(n);if(p.length)L.push(t+"\n"+p.join("\n"))});
+ const m=ITEMS.filter(i=>S.ans[i.id]?.memo||S.ans[i.id]?.sc?.length).map(i=>{const a=S.ans[i.id];return "・"+i.q+(a.sc?.length?`（できる場面：${a.sc.join("、")}）`:"")+(a.memo?"："+a.memo:"")});
+ if(m.length)L.push("【観察した様子】\n"+m.join("\n"));
+ if(S.sup.length)L.push("【有効だった支援】\n・"+S.sup.map(n=>SUPS[n][0]).join("、"));
+ if(S.care.length)L.push("【配慮が必要な特性】\n・"+S.care.map(n=>CARE[n]).join("、"));
+ const u=ITEMS.filter(i=>lv(i.id)===null);if(u.length)L.push("【まだ観察していないこと】\n"+u.map(i=>"・"+i.q).join("\n"));
+ return L.join("\n\n");
+}
+const planBasis=id=>JSON.stringify([lv(id),S.sup,S.care]);
+function makePlan(id){
+ const i=byId[id],n=lv(id);
+ const cue=S.sup.map(k=>SUPS[k][1]).find(Boolean)||"教師の見本を手がかりに";
+ const short=n>=3?`${cue}、教師と一緒に、${i.act}ことができる。（5回中3回）`
+  :n===2?`${cue}、声かけ1回以内で、${i.act}ことができる。（5回中4回）`
+  :`${cue}、声かけなしで、${i.act}ことができる。（5回中4回）`;
+ const te=[...S.sup.map(k=>"・"+SUPS[k][2]),...S.care.map(k=>"・"+CARE_T[k])];
+ return {long:n>=3?`少ない手助けで、${i.act}ことができる。`:`いろいろな場面で、自分から${i.act}ことができる。`,short,te:te.join("\n")||"・有効な支援が未入力です。「基本」で選ぶか、観察して書き加えてください。",
+  ev:"機会ごとに、できた回数と必要だった支援を記録する。直近3回の記録で見直す。",basis:planBasis(id)};
+}
+function material(id){const i=byId[id],[t,c]=GRADES.indexOf(S.grade)>=4?i.hi:i.lo;return {t,c:c.map(x=>x.replaceAll("{i}",S.interest.split(/[、,\n]/)[0].trim()||"すきなもの"))}}
+/* 直近3回の記録から見直しの目安を出す */
+function advice(id){
+ const r=S.logs.filter(l=>l.id===id).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0).slice(-3);
+ if(r.length<3)return `記録が${r.length}回分です。3回分たまると見直しの目安を表示します。`;
+ const p=Math.round(100*r.reduce((s,l)=>s+l.ok,0)/r.reduce((s,l)=>s+l.all,0));
+ return `直近3回の達成率は${p}%。`+(p>=80?"支援を減らす、場面を広げるなど、次の目標を検討する時期です。":p<=40?"目標が高すぎるか、手立てが合っていない可能性があります。手順を細かくする、支援を変えるなどを検討してください。":"今の目標と手立てを続け、できた時の条件を記録してください。");
+}
+function aiPrompt(){
+ const g=GRADES.indexOf(S.grade);
+ return `あなたは特別支援教育に詳しい教員の補助役です。以下の情報だけをもとに、個別の指導計画の下書きを推敲してください。
+条件：診断名を推測しない。情報にない事実を加えない。根拠となる記述を示す。目標は観察できる行動で書く。足りない情報は質問として挙げる。
+
+学校段階：${g<0?"未入力":g<3?"小学校1〜3年":g<6?"小学校4〜6年":"中学校"}
+
+${S.summary}
+
+${S.sel.map(id=>{const p=S.plan[id];return `課題：${byId[id].ch}\n長期目標：${p.long}\n短期目標：${p.short}\n手立て：\n${p.te}`}).join("\n\n")}
+
+出力：1) 現状の文章（300字程度） 2) 長期・短期目標の改善案 3) 手立て 4) 自作できる教材の案3つ 5) 追加で観察すべきこと`;
+}
+
+const checks=(name,list,sel)=>`<div class="opts">${list.map((t,n)=>`<label><input type="checkbox" data-list="${name}" value="${n}" ${sel.includes(n)?"checked":""}>${esc(t)}</label>`).join("")}</div>`;
+const field=(l,k,ph="")=>`<label class="f"><span>${l}</span><input type="text" data-k="${k}" value="${esc(S[k])}" placeholder="${ph}"></label>`;
+const pickSel=(l,k,o)=>`<label class="f"><span>${l}</span><select data-k="${k}"><option value="">選んでください</option>${o.map(x=>`<option ${S[k]===x?"selected":""}>${x}</option>`).join("")}</select></label>`;
+const next=(t)=>`<div class="row"><button class="pri" data-go="${step+1}">${t}</button></div>`;
+const needSel=`<div class="note">先に「3 現状と課題」で中心的な課題を選んでください。</div>`;
+
+const PAGES=[
+["1 基本",()=>`<h2>基本の情報</h2><p class="lead">診断名ではなく、学び方の特徴と有効だった支援を入力します。</p>
+<div class="note">氏名は入れないでください。校内で決めた記号を使います。入力内容は外部へ送信されず、保存ボタンを押すまで残りません。</div>
+<div class="card"><div class="grid2">${field("記号","code","例：A-01")}${pickSel("学年","grade",GRADES)}${pickSel("学びの場","place",["特別支援学級","通級による指導"])}${field("好きなこと・興味","interest","例：電車、虫")}</div>${field("得意なこと","strength","例：見て覚えることが得意")}
+<fieldset><legend>これまでに有効だった支援（目標の文には、先に選んだものを使います）</legend>${checks("sup",SUPS.map(s=>s[0]),S.sup)}</fieldset>
+<fieldset><legend>配慮が必要な特性</legend>${checks("care",CARE,S.care)}</fieldset></div>${next("質問に進む")}`],
+["2 質問",()=>{let g="";return `<h2>コミュニケーションの質問</h2><p class="lead">最近2週間ほどの様子で答えます。見ていないことは「観察していない」のままにします。<b id="cnt">${ITEMS.filter(i=>lv(i.id)!==null).length}/${ITEMS.length} 回答</b></p>`+ITEMS.map(i=>{const a=S.ans[i.id]||{};const h=i.g!==g?`<h3>${g=i.g}</h3>`:"";
+return h+`<div class="card"><fieldset><legend>${esc(i.q)}</legend><p class="ex">${esc(i.ex)}</p><div class="opts">${[...LEVELS,"観察していない"].map((t,n)=>`<label><input type="radio" name="${i.id}" data-lv="${i.id}" value="${n}" ${(a.level??4)===n?"checked":""}>${t}</label>`).join("")}</div></fieldset>
+<details ${a.memo||a.sc?.length?"open":""}><summary>場面と様子を加える</summary><p class="ex">できる場面</p><div class="opts">${SCENES.map(s=>`<label><input type="checkbox" data-sc="${i.id}" value="${s}" ${a.sc?.includes(s)?"checked":""}>${s}</label>`).join("")}</div>
+<label class="f"><span>観察した様子（氏名は書かない）</span><textarea data-memo="${i.id}">${esc(a.memo)}</textarea></label></details></div>`}).join("")+next("現状と課題を見る")}],
+["3 現状と課題",()=>{const c=candidates();if(!S.summary||!S.sumBasis){S.summary=makeSummary();S.sumBasis=basis()}
+return `<h2>現状と課題</h2><p class="lead">下書きです。普段の様子と違うところは直してください。</p>
+${S.sumBasis!==basis()?`<div class="note">質問の回答が変わっています。<button data-act="resum">現状の文章を作り直す</button><br>作り直すと、手で直した内容は消えます。</div>`:""}
+<div class="card"><label class="f"><span>現状の記述</span><textarea style="min-height:320px" data-k="summary">${esc(S.summary)}</textarea></label></div>
+<h3>中心的な課題を選ぶ（1〜2個）</h3><p class="ex">他の困難の土台になっている可能性が高い順です。順番は仮説なので、最後は先生が決めてください。</p>
+${c.length?c.map((x,n)=>`<div class="card"><div class="opts"><label><input type="checkbox" data-sel="${x.i.id}" ${S.sel.includes(x.i.id)?"checked":""}>${esc(x.i.ch)}</label>${n<3?'<span class="tag">優先の候補</span>':""}</div>
+<p class="why">根拠：「${esc(x.i.q)}」に「${LEVELS[lv(x.i.id)]}」と回答。${x.dep.length?`関連する困難：${x.dep.map(d=>esc(byId[d].ch)).join("、")}。`:""}${x.low.length?`<br>土台となる「${x.low.map(d=>esc(byId[d].ch)).join("」「")}」にも困難があります。先に扱うことを検討してください。`:""}${x.unk.length?`<br>土台となる「${x.unk.map(d=>esc(byId[d].q)).join("」「")}」が未観察です。先に観察してください。`:""}</p></div>`).join(""):`<div class="note">課題の候補がありません。「2 質問」に回答してください。</div>`}${next("目標を作る")}`}],
+["4 目標と計画",()=>`<h2>目標と計画</h2><p class="lead">回答した支援の量から下書きを作りました。文章は自由に直せます。</p>${S.sel.length?S.sel.map(id=>{const p=S.plan[id];return `<div class="card"><h3>${esc(byId[id].ch)}</h3>${p.basis!==planBasis(id)?`<div class="note">回答や支援が変わっています。<button data-replan="${id}">下書きを作り直す</button></div>`:""}
+${[["long","長期目標（1年）"],["short","短期目標（学期）"],["te","手立て"],["ev","評価の方法"]].map(([k,l])=>`<label class="f"><span>${l}</span><textarea data-plan="${id}" data-pk="${k}">${esc(p[k])}</textarea></label>`).join("")}</div>`}).join("")+`<div class="row"><button class="pri" data-act="word">Word形式で書き出す</button><button data-act="print">印刷する</button><button data-go="4">教材を見る</button></div>
+<div class="card" style="margin-top:24px"><h3>生成AIで文章を整える（任意）</h3><div class="note">市で利用を認められた生成AIだけで使ってください。記号は含めていませんが、自由記述から本人が分かる場合があります。貼り付ける前に下の文章を必ず読み、必要なら削ってください。</div><label class="f"><span>AIに渡す文章</span><textarea id="ai" style="min-height:220px">${esc(aiPrompt())}</textarea></label><button data-act="copy">文章をコピーする</button> <span id="copied" role="status"></span></div>`:needSel}`],
+["5 教材",()=>`<h2>教材</h2><p class="lead">選んだ課題と学年、好きなことに合わせたカードです。文字を直してから印刷できます。直した文字は保存されません。</p>${S.sel.length?S.sel.map(id=>{const m=material(id);return `<div class="card" data-mat="${id}"><h3>${esc(m.t)}</h3><p class="ex">ねらい：${esc(byId[id].ch)}</p><div class="mat">${m.c.map((x,n)=>`<textarea aria-label="カード${n+1}">${esc(x)}</textarea>`).join("")}</div><button class="pri" data-pm="${id}">このカードを印刷する</button></div>`}).join("")+next("記録する"):needSel}`],
+["6 記録と見直し",()=>`<h2>記録と見直し</h2><p class="lead">授業でできた回数を残し、目標が合っているかを確かめます。</p>${S.sel.length?S.sel.map(id=>`<div class="card"><h3>${esc(byId[id].ch)}</h3><p>${esc(S.plan[id].short)}</p><p><b>${advice(id)}</b></p>
+<form data-log="${id}"><div class="grid2"><label class="f"><span>日付</span><input type="date" name="date" required></label><label class="f"><span>できた回数</span><input type="number" name="ok" min="0" required></label><label class="f"><span>機会の回数</span><input type="number" name="all" min="1" value="5" required></label><label class="f"><span>支援・様子</span><input type="text" name="memo"></label></div><button class="pri">記録を加える</button></form>
+<div class="scroll"><table style="margin-top:12px"><tr><th>日付</th><th>結果</th><th>支援・様子</th><th></th></tr>${S.logs.map((l,n)=>[l,n]).filter(([l])=>l.id===id).sort((a,b)=>a[0].date<b[0].date?1:-1).map(([l,n])=>`<tr><td>${esc(l.date)}</td><td>${l.ok}/${l.all}</td><td>${esc(l.memo)}</td><td><button data-del="${n}">削除</button></td></tr>`).join("")}</table></div></div>`).join(""):needSel}`]
+];
+function render(top){
+ $("#nav").innerHTML=PAGES.map((p,n)=>`<button data-go="${n}" ${n===step?'aria-current="step"':""}>${p[0]}</button>`).join("");
+ $("#main").innerHTML=PAGES[step][1]();if(top)scrollTo(0,0);
+}
+function planHtml(){
+ const r=(a,b)=>`<tr><th>${a}</th><td>${esc(b).replace(/\n/g,"<br>")}</td></tr>`;
+ return `<h1>個別の指導計画（コミュニケーション）</h1><table border="1" cellspacing="0" cellpadding="6">${r("記号・学年",S.code+"　"+S.grade)}${r("学びの場",S.place)}${r("現状",S.summary)}${S.sel.map((id,n)=>{const p=S.plan[id];return r("課題"+(n+1),byId[id].ch)+r("長期目標",p.long)+r("短期目標",p.short)+r("手立て",p.te)+r("評価の方法",p.ev)}).join("")}${r("評価・見直し","\n\n")}</table>`;
+}
+function download(name,text,type){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+const fname=()=>(S.code||"無題").replace(/[\\/:*?"<>|]/g,"_");
+function printIt(h){$("#paper").innerHTML=h;print()}
+/* 読み込んだファイルは既知の形だけを取り込む */
+function clean(d){
+ if(!d||d.v!==1)throw 0;const o=blank(),str=x=>typeof x==="string"?x:"",nums=(x,m)=>Array.isArray(x)?x.filter(n=>Number.isInteger(n)&&n>=0&&n<m):[];
+ for(const k of ["code","grade","place","interest","strength","summary","sumBasis"])o[k]=str(d[k]);
+ o.sup=nums(d.sup,SUPS.length);o.care=nums(d.care,CARE.length);
+ for(const {id} of ITEMS){const a=d.ans?.[id];if(a)o.ans[id]={level:[0,1,2,3].includes(a.level)?a.level:null,sc:Array.isArray(a.sc)?a.sc.filter(s=>SCENES.includes(s)):[],memo:str(a.memo)};
+  const p=d.plan?.[id];if(p)o.plan[id]={long:str(p.long),short:str(p.short),te:str(p.te),ev:str(p.ev),basis:str(p.basis)}}
+ o.sel=Array.isArray(d.sel)?ITEMS.map(i=>i.id).filter(id=>d.sel.includes(id)&&o.plan[id]).slice(0,2):[];
+ o.logs=(Array.isArray(d.logs)?d.logs:[]).filter(l=>l&&byId[l.id]&&Number.isInteger(l.ok)&&Number.isInteger(l.all)&&l.all>0&&l.ok>=0&&l.ok<=l.all).map(l=>({id:l.id,date:str(l.date),ok:l.ok,all:l.all,memo:str(l.memo)}));
+ return o;
+}
+const ans=id=>S.ans[id]??={level:null,sc:[],memo:""};
+document.addEventListener("input",e=>{const t=e.target,d=t.dataset;
+ if(d.k){S[d.k]=t.value;dirty=true}else if(d.memo){ans(d.memo).memo=t.value;dirty=true}else if(d.plan){S.plan[d.plan][d.pk]=t.value;dirty=true;if($("#ai"))$("#ai").value=aiPrompt()}});
+document.addEventListener("change",e=>{const t=e.target,d=t.dataset;
+ if(d.list){const n=+t.value;S[d.list]=t.checked?[...S[d.list],n]:S[d.list].filter(x=>x!==n);dirty=true}
+ else if(d.lv){ans(d.lv).level=+t.value===4?null:+t.value;dirty=true;$("#cnt").textContent=ITEMS.filter(i=>lv(i.id)!==null).length+"/"+ITEMS.length+" 回答"}
+ else if(d.sc){const a=ans(d.sc);a.sc=t.checked?[...a.sc,t.value]:a.sc.filter(x=>x!==t.value);dirty=true}
+ else if(d.sel){if(t.checked){if(S.sel.length>=2){t.checked=false;alert("中心的な課題は2個までです。どちらかを外してから選んでください。");return}S.sel.push(d.sel);S.plan[d.sel]??=makePlan(d.sel)}else S.sel=S.sel.filter(x=>x!==d.sel);dirty=true}
+});
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+ if(d.go){step=+d.go;render(true)}
+ else if(d.act==="resum"){S.summary=makeSummary();S.sumBasis=basis();dirty=true;render()}
+ else if(d.replan){if(confirm("手で直した目標と手立ては消えます。作り直しますか？")){S.plan[d.replan]=makePlan(d.replan);dirty=true;render()}}
+ else if(d.act==="word")download(fname()+"_個別の指導計画.doc",`<html><head><meta charset="utf-8"><style>body{font-family:"Yu Gothic"}table{width:100%;border-collapse:collapse}th{width:24%;text-align:left}</style></head><body>${planHtml()}</body></html>`,"application/msword");
+ else if(d.act==="print")printIt(planHtml());
+ else if(d.act==="copy"){const a=$("#ai");a.select();const ok=document.execCommand("copy");$("#copied").textContent=ok?"コピーしました":"コピーできませんでした。選択された文章を手でコピーしてください。"}
+ else if(d.pm){const c=[...document.querySelectorAll(`[data-mat="${d.pm}"] textarea`)];printIt(`<div class="pc">${c.map(x=>`<div>${esc(x.value)}</div>`).join("")}</div>`)}
+ else if(d.del){if(confirm("この記録を削除しますか？")){S.logs.splice(+d.del,1);dirty=true;render()}}
+});
+document.addEventListener("submit",e=>{e.preventDefault();const f=e.target,ok=+f.ok.value,all=+f.all.value;
+ if(ok>all){alert("できた回数が機会の回数を超えています。");return}
+ S.logs.push({id:f.dataset.log,date:f.date.value,ok,all,memo:f.memo.value});dirty=true;render()});
+$("#bSave").onclick=()=>{download(fname()+".json",JSON.stringify(S,null,1),"application/json");dirty=false};
+const okDrop=()=>!dirty||confirm("保存していない内容は消えます。続けますか？");
+$("#bLoad").onclick=()=>{if(okDrop())$("#file").click()};
+$("#file").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;try{S=clean(JSON.parse((await f.text()).replace(/^\ufeff/,"")));dirty=false;step=0;render(true)}catch{alert("このファイルは開けませんでした。このソフトで保存したファイルを選んでください。")}};
+$("#bSample").onclick=()=>{if(!okDrop())return;S=Object.assign(blank(),{code:"見本-01",grade:"小3",place:"特別支援学級",interest:"電車",strength:"見て覚えることが得意",sup:[0,2],care:[0]});
+ const L={R1:0,R2:1,R3:2,R4:2,R5:1,E1:1,E2:3,E3:2,E5:2,I1:1,I2:3};for(const k in L)S.ans[k]={level:L[k],sc:[],memo:""};
+ S.ans.R3.memo="2つ以上の指示だと週の大半で止まる。絵カードがあると動ける。";S.ans.E2.memo="分からないと手を止めて黙っている。";S.ans.E2.sc=[];step=0;render(true)};
+addEventListener("beforeunload",e=>{if(dirty)e.preventDefault()});
+render();
+</script>
+</body>
+</html>
