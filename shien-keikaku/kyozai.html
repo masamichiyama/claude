@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'">
+<title>教材メーカー（試作）</title>
+<style>
+:root{--ink:#1d2b2a;--sub:#566664;--line:#cbd5d2;--main:#0b6158;--soft:#e2efec}
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6f5;color:var(--ink);font:16px/1.6 "Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif}
+header{background:#fff;border-bottom:1px solid var(--line);padding:12px 20px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+h1{font-size:18px;margin:0;margin-right:auto}
+.wrap{display:grid;grid-template-columns:330px minmax(0,1fr);gap:20px;padding:20px;max-width:1240px;margin:auto}
+@media(max-width:820px){.wrap{grid-template-columns:minmax(0,1fr)}}
+label{display:block;margin:0 0 12px;font-weight:700;font-size:15px}
+label.c{display:flex;gap:8px;align-items:center;min-height:44px;margin:0}
+input,select,textarea,button{font:inherit}
+input:not([type=checkbox]),select,textarea{display:block;width:100%;min-height:44px;padding:8px 10px;border:1px solid #8b9a97;border-radius:6px;background:#fff;color:inherit;font-weight:400}
+input[type=checkbox]{width:20px;height:20px}
+textarea{min-height:130px;resize:vertical}
+button{min-height:44px;padding:8px 16px;border:1px solid var(--line);border-radius:6px;background:#fff;color:inherit;cursor:pointer}
+button.pri{background:var(--main);border-color:var(--main);color:#fff}
+:focus-visible{outline:3px solid #e08a00;outline-offset:2px}
+.hint{color:var(--sub);font-size:14px;margin:0 0 14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.preview{overflow-x:auto}
+.page{print-color-adjust:exact;-webkit-print-color-adjust:exact;word-break:keep-all;overflow-wrap:anywhere;background:#fff;color:#000;border:1px solid var(--line);width:180mm;padding:8mm;margin:0 0 16px;font-family:"UD デジタル 教科書体 NK-R","UD Digi Kyokasho NK-R","UD デジタル 教科書体 N-R","Klee One","Hiragino Maru Gothic ProN","Meiryo",sans-serif}
+.head{display:flex;justify-content:space-between;gap:8mm;border-bottom:1.5pt solid #000;padding-bottom:2mm;margin-bottom:6mm}
+.head b{font-size:16pt}.head span{white-space:nowrap;align-self:end}
+.qs{display:grid;gap:7mm 10mm}.q{break-inside:avoid;display:flex;gap:3mm;align-items:flex-start}
+.q>i{font-style:normal;font-size:11pt;min-width:7mm}.q>div{flex:1;min-width:0}
+.big{font-size:22pt;line-height:1.5}.mid{font-size:16pt;line-height:1.9}
+.box{display:inline-block;min-width:18mm;height:11mm;border:1.2pt solid #000;border-radius:1mm;vertical-align:middle;text-align:center;line-height:10mm}
+.line{border-bottom:1pt solid #000;height:12mm}
+.ans{color:#b3261e}.dots{display:block;font-size:0;margin-top:1mm}.dots svg{display:block;margin-top:1mm}
+.cells{display:flex;flex-wrap:wrap;margin-bottom:4mm}.cell{width:18mm;height:18mm;border:1pt solid #444;margin:0 -1pt -1pt 0;position:relative;font-size:38pt;line-height:17mm;text-align:center;color:#000}
+.cell::before,.cell::after{content:"";position:absolute;border:0 dashed #bbb}.cell::before{left:50%;top:0;bottom:0;border-left-width:.6pt}.cell::after{top:50%;left:0;right:0;border-top-width:.6pt}
+.cell.th{color:#bdbdbd}
+.find{display:grid;gap:2mm;justify-content:center}.find span{width:14mm;height:14mm;line-height:14mm;text-align:center;font-size:24pt}.find .hit{outline:1.5pt solid #b3261e;border-radius:50%}
+.coin{display:inline-flex;width:14mm;height:14mm;border:1.2pt solid #000;border-radius:50%;align-items:center;justify-content:center;font-size:12pt;margin:0 1.5mm 1.5mm 0}
+.read p{margin:0;padding:2mm 3mm;font-size:18pt;line-height:2}.read.st p:nth-child(even){background:#eee}
+.steps div{display:flex;align-items:center;gap:6mm;border:1.5pt solid #000;border-radius:3mm;padding:5mm;margin-bottom:5mm;font-size:22pt;line-height:1.4;break-inside:avoid}.steps b{min-width:12mm}.steps u{margin-left:auto;flex:none;width:13mm;height:13mm;border:1.5pt solid #000;text-decoration:none}
+@page{size:A4;margin:12mm}
+@media print{body{background:#fff}header,.panel{display:none}.wrap{display:block;padding:0;max-width:none}.preview{overflow:visible}.page{border:0;margin:0;padding:0;width:auto}.page+.page{break-before:page}}
+</style>
+</head>
+<body>
+<header><h1>教材メーカー（試作）</h1><button id="again">問題を入れ替える</button><button id="print" class="pri">印刷する</button></header>
+<div class="wrap">
+<section class="panel" aria-label="教材の設定">
+<label>つまずきから選ぶ<select id="need"></select></label>
+<label>教材の種類<select id="kind"></select></label>
+<p class="hint" id="aim"></p>
+<div id="opts"></div>
+<label>プリントの題<input id="title" type="text"></label>
+<label class="c"><input type="checkbox" id="withAns" checked>答えのページを付ける</label>
+<p class="hint">入力した文章や条件は外部へ送信されず、保存もされません。</p>
+</section>
+<div class="preview" id="out"></div>
+</div>
+<script>
+"use strict";
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const R=n=>Math.floor(Math.random()*n);
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=R(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+/* 重複は、問題の種類が足りない時だけ許す */
+const take=(pool,n)=>{const o=[];while(o.length<n)o.push(...shuffle(pool));return o.slice(0,n)};
+const pairs=(a0,a1,b0,b1,ok)=>{const o=[];for(let a=a0;a<=a1;a++)for(let b=b0;b<=b1;b++)if(ok(a,b))o.push([a,b]);return o};
+const box=(a,on)=>`<span class="box ${on?"ans":""}">${on?a:""}</span>`;
+
+const CALC={
+"たし算：答えが5まで":["＋",()=>pairs(1,4,1,4,(a,b)=>a+b<=5)],
+"たし算：答えが10まで":["＋",()=>pairs(1,9,1,9,(a,b)=>a+b<=10)],
+"たし算：くり上がりあり（1けた）":["＋",()=>pairs(2,9,2,9,(a,b)=>a+b>10)],
+"たし算：2けた・くり上がりなし":["＋",()=>pairs(11,88,11,88,(a,b)=>a%10+b%10<10&&a+b<100)],
+"たし算：2けた・くり上がりあり":["＋",()=>pairs(11,88,11,88,(a,b)=>a%10+b%10>=10&&a+b<100)],
+"ひき算：5までの数":["−",()=>pairs(2,5,1,4,(a,b)=>a>b)],
+"ひき算：10までの数":["−",()=>pairs(2,10,1,9,(a,b)=>a>b)],
+"ひき算：くり下がりあり（10いくつ）":["−",()=>pairs(11,18,2,9,(a,b)=>a%10<b)],
+"ひき算：2けた・くり下がりなし":["−",()=>pairs(21,99,11,88,(a,b)=>a>b&&a%10>=b%10)],
+"ひき算：2けた・くり下がりあり":["−",()=>pairs(21,98,11,89,(a,b)=>a>b&&a%10<b%10)],
+"かけ算：2・5の段":["×",()=>pairs(2,5,1,9,a=>a===2||a===5)],
+"かけ算：3・4の段":["×",()=>pairs(3,4,1,9,()=>true)],
+"かけ算：6〜9の段":["×",()=>pairs(6,9,1,9,()=>true)],
+"わり算：わり切れる":["÷",()=>pairs(2,81,2,9,(a,b)=>a%b===0&&a/b<=9&&a/b>0)],
+"わり算：あまりあり":["÷",()=>pairs(3,80,2,9,(a,b)=>a%b>0&&a/b<10&&a>b)]};
+const calcAns=(a,op,b)=>op==="＋"?a+b:op==="−"?a-b:op==="×"?a*b:a%b?`${Math.floor(a/b)}あまり${a%b}`:a/b;
+const dots=(n,cross=0)=>{let s="";for(let i=0;i<n;i++){const x=i%10*10+5+(i%10>=5?4:0),y=Math.floor(i/10)*10+5;s+=`<circle cx="${x}" cy="${y}" r="4" fill="none" stroke="#000"/>`+(i>=n-cross?`<path d="M${x-4} ${y-4}l8 8" stroke="#000"/>`:"")}const w=n>5?104:n*10,h=Math.ceil(n/10)*10;return `<svg viewBox="0 0 ${w} ${h}" style="height:${h*.45}mm">${s}</svg>`};
+function clock(h,m,o){let s='<circle cx="50" cy="50" r="47" fill="none" stroke="#000" stroke-width="1.5"/>';const at=(d,r)=>[50+r*Math.sin(d*Math.PI/180),50-r*Math.cos(d*Math.PI/180)];
+ for(let i=0;i<60;i++){const [a,b]=at(i*6,47),[c,d]=at(i*6,i%5?45:42);s+=`<path d="M${a} ${b}L${c} ${d}" stroke="#000" stroke-width="${i%5?.4:1.2}"/>`}
+ for(let i=1;i<=12;i++){const [x,y]=at(i*30,35);s+=`<text x="${x}" y="${y+3.3}" font-size="9.5" text-anchor="middle">${i}</text>`;if(o.min){const [u,v]=at(i*30,55);s+=`<text x="${u}" y="${v+2}" font-size="6" text-anchor="middle">${i*5%60}</text>`}}
+ if(o.hands){const [a,b]=at(h*30+m/2,18),[c,d]=at(m*6,29);const cl=o.red?"#b3261e":"#000";s+=`<path d="M50 50L${a} ${b}" stroke="${cl}" stroke-width="4" stroke-linecap="round"/><path d="M50 50L${c} ${d}" stroke="${cl}" stroke-width="2" stroke-linecap="round"/>`}
+ return `<svg viewBox="-10 -10 120 120" style="width:52mm;height:52mm;display:block"><circle cx="50" cy="50" r="2"/>${s}</svg>`}
+const tm=(h,m)=>`${h}じ${m?` ${m}ふん`:""}`;
+function dotFig(n,lines){const g=i=>8+i*(84/(n-1));let s="";for(let y=0;y<n;y++)for(let x=0;x<n;x++)s+=`<circle cx="${g(x)}" cy="${g(y)}" r="1.8"/>`;for(const [a,b,c,d] of lines)s+=`<path d="M${g(a)} ${g(b)}L${g(c)} ${g(d)}" stroke="#000" stroke-width="2" stroke-linecap="round"/>`;return `<svg viewBox="0 0 100 100" style="width:60mm;height:60mm;border:1pt solid #888">${s}</svg>`}
+
+const sel=(k,l,o)=>({k,l,t:"s",o}),num=(k,l,v,min,max)=>({k,l,t:"n",v,min,max}),chk=(k,l,v)=>({k,l,t:"c",v}),txt=(k,l,v)=>({k,l,t:"t",v});
+/* make はデータを1度だけ作り、draw が問題と答えの両方をそのデータから描く */
+const KINDS={
+calc:{n:"計算",title:"けいさん",aim:"量は少なめから始め、できたら1段階だけ難しくします。丸の図は20までの数に付きます。",
+ f:[sel("lv","段階",Object.keys(CALC)),num("n","問題の数",8,1,20),chk("dots","丸の図を付ける",true)],
+ make:o=>take(CALC[o.lv][1](),o.n),cols:()=>2,
+ q:([a,b],o,on)=>{const op=CALC[o.lv][0];return `<div class="big">${a} ${op} ${b} ＝ ${box(calcAns(a,op,b),on)}</div>`+(o.dots&&"＋−".includes(op)&&a<=20&&b<=20?`<span class="dots">${op==="＋"?dots(a)+dots(b):dots(a,on?b:0)}</span>`:"")}},
+word:{n:"文章題",title:"ぶんしょうだい",aim:"好きなものを題材にできます。「なにを きかれているか」に線を引いてから解くと、式の選び方を確かめられます。",
+ f:[sel("ty","問題の型",["あわせて（たし算）","ふえる（たし算）","のこり（ひき算）","ちがい（ひき算）","いくつ分（かけ算）"]),{k:"th",l:"題材（「〜が3こ」と数えられるもの）",t:"i",v:"りんご"},num("mx","数の上限（かけ算は九九）",10,5,50),num("n","問題の数",3,1,8)],
+ make:o=>take(o.ty.includes("かけ")?pairs(2,5,2,6,()=>true):o.ty.includes("たし")?pairs(1,o.mx-1,1,o.mx-1,(a,b)=>a+b<=o.mx):pairs(2,o.mx,1,o.mx-1,(a,b)=>a>b),o.n),cols:()=>1,
+ q:([a,b],o,on)=>{const t=esc(o.th||"りんご"),op=o.ty.includes("かけ")?"×":o.ty.includes("たし")?"＋":"−";
+ const s={"あ":`${t}が ${a}こ あります。べつの はこに ${b}こ あります。あわせて なんこですか。`,"ふ":`${t}が ${a}こ あります。${b}こ もらいました。ぜんぶで なんこですか。`,"の":`${t}が ${a}こ あります。${b}こ ともだちに あげました。のこりは なんこですか。`,"ち":`${t}が わたしは ${a}こ、ともだちは ${b}こ もっています。ちがいは なんこですか。`,"い":`1つの はこに ${t}が ${a}こ はいっています。はこは ${b}つ あります。ぜんぶで なんこですか。`}[o.ty[0]];
+ return `<div class="mid">${s}<br>しき ${on?`<span class="ans">${a} ${op} ${b} ＝ ${calcAns(a,op,b)}</span>`:"＿＿＿＿＿＿＿＿＿＿＿＿"}　こたえ ${box(calcAns(a,op,b),on)}こ</div>`}},
+clock:{n:"時計",title:"とけい",aim:"短い針だけで「なんじ」を読む練習をしてから、長い針に進みます。",
+ f:[sel("lv","段階",["ちょうど","30分まで","5分ごと","1分ごと"]),sel("mode","答え方",["時計を見て書く","時刻を見て針をかく"]),num("n","問題の数",4,1,6),chk("min","外側に分の数字を付ける",true)],
+ make:o=>take(pairs(1,12,0,59,(h,m)=>[m===0,m%30===0,m%5===0,true][["ちょうど","30分まで","5分ごと","1分ごと"].indexOf(o.lv)]),o.n),cols:()=>2,
+ q:([h,m],o,on)=>o.mode==="時計を見て書く"?`${clock(h,m,{hands:1,min:o.min})}<div class="mid">${on?`<span class="ans">${tm(h,m)}</span>`:o.lv==="ちょうど"?"＿＿＿じ":"＿＿＿じ ＿＿＿ふん"}</div>`:`<div class="mid">${tm(h,m)}</div>${clock(h,m,{hands:on,red:on,min:o.min})}`},
+money:{n:"お金",title:"おかね",aim:"同じ硬貨をまとめて数える段階から始め、慣れたら混ぜます。絵の後は、本物に近い硬貨でも確かめます。",
+ f:[sel("lv","段階",["10円だけ","1円と5円","10円と1円","100円・10円・1円","500円まで全部"]),num("n","問題の数",4,1,8)],
+ make:o=>take(Array.from({length:80},()=>({"10円だけ":[[10,1+R(9)]],"1円と5円":[[5,1],[1,1+R(4)]],"10円と1円":[[10,1+R(5)],[1,1+R(5)]],"100円・10円・1円":[[100,1+R(4)],[10,1+R(5)],[1,R(5)]],"500円まで全部":[[500,1],[100,R(4)],[50,R(2)],[10,1+R(4)],[5,R(2)],[1,R(5)]]}[o.lv])).filter((x,i,a)=>a.findIndex(y=>String(y)===String(x))===i),o.n),cols:()=>1,
+ q:(c,o,on)=>`<div>${c.map(([v,k])=>`<span class="coin">${v}</span>`.repeat(k)).join("")}<div class="mid">ぜんぶで ${box(c.reduce((s,[v,k])=>s+v*k,0),on)}えん</div></div>`},
+write:{n:"なぞり書き・文字",title:"かいて みよう",aim:"手本→なぞる→自分で書く、の順です。字の形を示す教材なので、教科書体が入っているWindowsでの印刷を勧めます。",noAns:1,
+ f:[txt("w","書く言葉（1行に1つ、9文字まで）","ねこ\nでんしゃ\n山"),num("tr","なぞる回数",1,0,3),num("bl","自分で書く回数",1,0,3)],
+ make:o=>o.w.split("\n").map(s=>[...s.trim()].slice(0,9)).filter(s=>s.length),cols:()=>1,
+ q:(w,o)=>{const r=c=>`<div class="cells">${w.map(x=>`<span class="cell ${c}">${c==="no"?"":esc(x)}</span>`).join("")}</div>`;return `<div>${r("")}${r("th").repeat(o.tr)}${r("no").repeat(o.bl)}</div>`}},
+find:{n:"似た文字さがし",title:"おなじ もじを さがそう",aim:"似た文字を見分ける練習です。見つける数を先に伝えると、終わりが分かりやすくなります。",
+ f:[sel("p","文字の組（左をさがす）",["め と ぬ","は と ほ","わ と れ","さ と き","る と ろ","シ と ツ","ソ と ン","b と d","p と q","土 と 士","大 と 犬"]),sel("z","ます目",["4×4","6×6","8×8"]),num("n","見つける数",5,1,12)],
+ make:o=>{const z=+o.z[0];return [shuffle(Array.from({length:z*z},(_,i)=>i<o.n))]},cols:()=>1,
+ q:(g,o,on)=>{const [a,b]=o.p.split(" と "),z=+o.z[0];return `<div><div class="big">「${a}」を ${o.n}こ さがして ○を つけよう</div><div class="find" style="grid-template-columns:repeat(${z},14mm);margin-top:6mm">${g.map(x=>`<span class="${on&&x?"hit":""}">${x?a:b}</span>`).join("")}</div></div>`}},
+dot:{n:"点つなぎ（図形の写し）",title:"おなじ かたちを かこう",aim:"左の形を右に写します。位置や形をとらえる練習です。線の数を少なくして始めます。",noAns:1,
+ f:[sel("z","点の数",["3×3","4×4","5×5"]),num("l","線の数",3,1,8),num("n","問題の数",3,1,4)],
+ make:o=>Array.from({length:o.n},()=>{const z=+o.z[0],used=new Set(),ls=[];let x=R(z),y=R(z);for(let t=0;t<500&&ls.length<o.l;t++){const u=x+R(3)-1,v=y+R(3)-1;if(u<0||v<0||u>=z||v>=z||(u===x&&v===y))continue;const k=[[x,y].join(),[u,v].join()].sort().join("|");if(used.has(k)){if(t%20===19){x=u;y=v}continue}used.add(k);ls.push([x,y,u,v]);x=u;y=v}return ls}),cols:()=>1,
+ q:(l,o)=>`<div style="display:flex;gap:12mm">${dotFig(+o.z[0],l)}${dotFig(+o.z[0],[])}</div>`},
+read:{n:"文章を読む",title:"よんで こたえよう",aim:"行間を広げ、1行おきに色を付けて、読む行を見失いにくくします。改行した所で行が分かれます。教科書などの文章を使うときは、授業に必要な範囲にしてください。",noAns:1,
+ f:[txt("t","文章","きのう、あおいさんは こうえんに いきました。\nこうえんで ねこを みつけました。\nねこは ベンチの したで ねていました。"),chk("st","1行おきに色を付ける",true),txt("qq","質問（1行に1つ）","だれが いきましたか。\nどこに いきましたか。\nなにを みつけましたか。")],
+ make:o=>[0],cols:()=>1,noNum:1,
+ q:(_,o)=>`<div><div class="read ${o.st?"st":""}">${o.t.split("\n").filter(x=>x.trim()).map(x=>`<p>${esc(x)}</p>`).join("")}</div>${o.qq.split("\n").filter(x=>x.trim()).map((x,i)=>`<div class="mid" style="margin-top:6mm;break-inside:avoid">${i+1}　${esc(x)}<div class="line"></div></div>`).join("")}</div>`},
+steps:{n:"手順表・予定表",title:"きょうの よてい",aim:"終わったら□に印を付けます。手順は、一人で見通せる数にしぼります。",noAns:1,
+ f:[txt("t","手順（1行に1つ、8つまで）","あいさつを する\nプリントを する\nせんせいに みせる\nすきな ことを する")],
+ make:o=>[o.t.split("\n").filter(x=>x.trim()).slice(0,8)],cols:()=>1,noNum:1,
+ q:l=>`<div class="steps">${l.map((x,i)=>`<div><b>${i+1}</b><span>${esc(x)}</span><u></u></div>`).join("")}</div>`}
+};
+/* つまずきと教材の対応。監修で確認する仮の案 */
+const NEEDS=[
+["数と量が結び付きにくい","calc",{lv:"たし算：答えが5まで",n:6,dots:true}],
+["くり上がりでつまずく","calc",{lv:"たし算：くり上がりあり（1けた）",n:6,dots:true}],
+["くり下がりでつまずく","calc",{lv:"ひき算：くり下がりあり（10いくつ）",n:6,dots:true}],
+["九九が定着しにくい","calc",{lv:"かけ算：2・5の段",n:8}],
+["文章題で式を選べない","word",{ty:"のこり（ひき算）",n:3}],
+["時計が読めない","clock",{lv:"ちょうど",n:4}],
+["お金を数えられない","money",{lv:"10円だけ",n:4}],
+["似た文字を読み間違える","find",{z:"4×4",n:4}],
+["文字の形が整わない・覚えにくい","write",{tr:2,bl:1}],
+["図形や板書を写すのが苦手","dot",{z:"3×3",l:2,n:3}],
+["行を読み飛ばす・読むのに時間がかかる","read",{st:true}],
+["質問に合った答えを見つけにくい","read",{st:false}],
+["手順を忘れる・見通しがないと不安","steps",{}]];
+
+const $=s=>document.querySelector(s);let kind="calc",data=[];
+$("#need").innerHTML='<option value="">選んでください</option>'+NEEDS.map((n,i)=>`<option value="${i}">${n[0]}</option>`).join("");
+$("#kind").innerHTML=Object.entries(KINDS).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join("");
+function setKind(k,over={}){kind=k;$("#kind").value=k;const K=KINDS[k];$("#aim").textContent=K.aim;$("#title").value=K.title;
+ $("#opts").innerHTML=K.f.map(f=>{const v=over[f.k]??f.v;return f.t==="c"?`<label class="c"><input type="checkbox" data-f="${f.k}" ${v?"checked":""}>${f.l}</label>`:`<label>${f.l}${f.t==="s"?`<select data-f="${f.k}">${f.o.map(x=>`<option ${x===v?"selected":""}>${x}</option>`).join("")}</select>`:f.t==="t"?`<textarea data-f="${f.k}">${esc(v)}</textarea>`:f.t==="n"?`<input type="number" data-f="${f.k}" value="${v}" min="${f.min}" max="${f.max}">`:`<input type="text" data-f="${f.k}" value="${esc(v)}">`}</label>`}).join("");
+ $("#withAns").parentElement.style.display=K.noAns?"none":"";make()}
+function opts(){const o={};for(const f of KINDS[kind].f){const e=$(`[data-f="${f.k}"]`);o[f.k]=f.t==="c"?e.checked:f.t==="n"?Math.min(f.max,Math.max(f.min,Math.round(+e.value)||f.min)):e.value}return o}
+function draw(){const K=KINDS[kind],o=opts();
+ const page=on=>`<div class="page"><div class="head"><b>${esc($("#title").value)}${on?"（こたえ）":""}</b><span>${on?"":"　　がつ　　にち　なまえ＿＿＿＿＿＿＿＿"}</span></div><div class="qs" style="grid-template-columns:repeat(${K.cols()},minmax(0,1fr))">${data.map((d,i)=>`<div class="q">${K.noNum||data.length===1?"":`<i>${i+1}</i>`}<div>${K.q(d,o,on)}</div></div>`).join("")}</div></div>`;
+ $("#out").innerHTML=page(false)+(!K.noAns&&$("#withAns").checked?page(true):"")}
+function make(){data=KINDS[kind].make(opts());draw()}
+$("#need").onchange=e=>{const n=NEEDS[e.target.value];if(n){setKind(n[1],n[2])}};
+$("#kind").onchange=e=>{$("#need").value="";setKind(e.target.value)};
+$("#opts").oninput=e=>e.target.type==="checkbox"?draw():make();
+$("#title").oninput=draw;$("#withAns").onchange=draw;$("#again").onclick=make;$("#print").onclick=()=>print();
+setKind("calc");
+</script>
+</body>
+</html>
